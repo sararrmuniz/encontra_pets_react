@@ -13,6 +13,11 @@ import { PetSection } from './components/PetSection'
 const ProfilePage = lazy(() =>
   import('./pages/ProfilePage').then(({ ProfilePage }) => ({ default: ProfilePage })),
 )
+const PasswordRecoveryPage = lazy(() =>
+  import('./pages/PasswordRecoveryPage').then(({ PasswordRecoveryPage }) => ({
+    default: PasswordRecoveryPage,
+  })),
+)
 
 function getUserName(user: User | null): string | null {
   const fullName = user?.user_metadata.full_name
@@ -132,6 +137,15 @@ export default function App() {
                 ) : (
                   <Navigate to="/" replace />
                 )
+              }
+            />
+            <Route
+              path="/redefinir-senha"
+              element={
+                <PasswordRecoveryPage
+                  isAuthLoading={isAuthLoading}
+                  isAuthenticated={isAuthenticated}
+                />
               }
             />
             <Route path="*" element={<Navigate to="/" replace />} />

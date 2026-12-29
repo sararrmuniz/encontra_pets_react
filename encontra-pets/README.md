@@ -59,7 +59,12 @@ no SQL Editor do projeto Supabase. O projeto também precisa das políticas RLS
 que permitem a cada usuário ler e editar apenas o próprio perfil e os próprios
 anúncios; a leitura pública dos anúncios ativos deve continuar habilitada.
 Ao publicar a aplicação, configure o host para direcionar rotas desconhecidas
-para `index.html`, permitindo abrir diretamente a rota `/perfil`.
+para `index.html`, permitindo abrir diretamente as rotas `/perfil` e
+`/redefinir-senha`. No painel do Supabase, adicione os endereços de retorno
+autorizados para cada ambiente (por exemplo, `http://localhost:5173/redefinir-senha`
+no desenvolvimento e `https://seu-dominio/redefinir-senha` em produção) em
+**Authentication > URL Configuration > Redirect URLs** para que os links de
+recuperação possam retornar à aplicação.
 
 ## 📜 Comandos disponíveis
 

@@ -8,7 +8,7 @@ interface AuthModalProps {
   onClose: () => void;
 }
 
-type AuthMode = 'login' | 'register';
+type AuthMode = 'login' | 'register' | 'forgot-password';
 
 export function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [mode, setMode] = useState<AuthMode>('login');
@@ -30,6 +30,19 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
     setFeedback(null);
 
     try {
+      if (mode === 'forgot-password') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/redefinir-senha`,
+        });
+        if (error) throw error;
+
+        setFeedback({
+          type: 'success',
+          message: 'Se houver uma conta para este e-mail, você receberá um link para redefinir sua senha.',
+        });
+        return;
+      }
+
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -85,42 +98,50 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
           <div className="flex items-center justify-center gap-2 mb-2">
             <PawPrint className="h-6 w-6 text-amber-600" />
             <h2 className="text-2xl font-bold text-amber-950 font-display">
-              {mode === 'login' ? 'Entrar na Conta' : 'Criar Conta'}
+              {mode === 'login'
+                ? 'Entrar na Conta'
+                : mode === 'register'
+                  ? 'Criar Conta'
+                  : 'Recuperar senha'}
             </h2>
           </div>
           <p className="text-sm text-amber-800/70 mt-1">
             {mode === 'login'
               ? 'Acesse sua conta para gerenciar seus pets'
-              : 'Crie sua conta para cadastrar pets e ajudar a comunidade'}
+              : mode === 'register'
+                ? 'Crie sua conta para cadastrar pets e ajudar a comunidade'
+                : 'Informe seu e-mail para receber o link de recuperação'}
           </p>
 
           {/* Abas Alternadoras: Entrar / Cadastrar */}
-          <div className="flex bg-amber-100/60 p-1 rounded-xl mt-6">
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => setMode('login')}
-              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                mode === 'login'
-                  ? 'bg-white text-amber-950 shadow-sm'
-                  : 'text-amber-900/70 hover:text-amber-950'
-              }`}
-            >
-              Entrar
-            </button>
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => setMode('register')}
-              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                mode === 'register'
-                  ? 'bg-white text-amber-950 shadow-sm'
-                  : 'text-amber-900/70 hover:text-amber-950'
-              }`}
-            >
-              Criar Conta
-            </button>
-          </div>
+          {mode !== 'forgot-password' && (
+            <div className="flex bg-amber-100/60 p-1 rounded-xl mt-6">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setMode('login')}
+                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
+                  mode === 'login'
+                    ? 'bg-white text-amber-950 shadow-sm'
+                    : 'text-amber-900/70 hover:text-amber-950'
+                }`}
+              >
+                Entrar
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setMode('register')}
+                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
+                  mode === 'register'
+                    ? 'bg-white text-amber-950 shadow-sm'
+                    : 'text-amber-900/70 hover:text-amber-950'
+                }`}
+              >
+                Criar Conta
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Formulário Dinâmico */}
@@ -180,25 +201,42 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
             <input
               type="email"
               placeholder="seu@email.com"
+              value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               className="w-full px-4 py-2.5 rounded-xl border border-amber-200 text-sm text-amber-950 placeholder-amber-800/40 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-bold text-amber-900 mb-1">
-              Senha
-            </label>
-            <input
-              type="password"
-              placeholder="••••••••"
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={6}
-              required
-              className="w-full px-4 py-2.5 rounded-xl border border-amber-200 text-sm text-amber-950 placeholder-amber-800/40 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
-            />
-          </div>
+          {mode !== 'forgot-password' && (
+            <div>
+              <label className="block text-sm font-bold text-amber-900 mb-1">
+                Senha
+              </label>
+              <input
+                type="password"
+                placeholder="••••••••"
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={6}
+                required
+                className="w-full px-4 py-2.5 rounded-xl border border-amber-200 text-sm text-amber-950 placeholder-amber-800/40 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+              />
+            </div>
+          )}
+
+          {mode === 'login' && (
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => {
+                setMode('forgot-password');
+                setFeedback(null);
+              }}
+              className="text-sm font-semibold text-amber-700 hover:text-amber-900 disabled:opacity-50"
+            >
+              Esqueceu sua senha?
+            </button>
+          )}
 
           <button
             type="submit"
@@ -209,8 +247,24 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
               ? 'Aguarde...'
               : mode === 'login'
                 ? 'Entrar na Conta'
-                : 'Cadastrar'}
+                : mode === 'register'
+                  ? 'Cadastrar'
+                  : 'Enviar link de recuperação'}
           </button>
+
+          {mode === 'forgot-password' && (
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => {
+                setMode('login');
+                setFeedback(null);
+              }}
+              className="w-full text-sm font-semibold text-amber-800 hover:text-amber-950 disabled:opacity-50"
+            >
+              Voltar ao login
+            </button>
+          )}
         </form>
       </div>
     </div>
